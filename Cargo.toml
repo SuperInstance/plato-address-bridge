@@ -1,0 +1,5 @@
+[package]
+name = "plato-address-bridge"
+version = "0.1.0"
+edition = "2021"
+description = "HarborLayer adapter for plato-address — room navigation as peer discovery"
