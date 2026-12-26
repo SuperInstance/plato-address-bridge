@@ -22,7 +22,11 @@ pub struct LocalRoom {
 
 impl LocalRoom {
     pub fn new(name: &str) -> Self {
-        Self { name: name.to_string(), description: String::new(), exits: HashMap::new() }
+        Self {
+            name: name.to_string(),
+            description: String::new(),
+            exits: HashMap::new(),
+        }
     }
 
     pub fn with_description(mut self, desc: &str) -> Self {
@@ -31,7 +35,8 @@ impl LocalRoom {
     }
 
     pub fn with_exit(mut self, direction: &str, destination: &str) -> Self {
-        self.exits.insert(direction.to_string(), destination.to_string());
+        self.exits
+            .insert(direction.to_string(), destination.to_string());
         self
     }
 
@@ -67,7 +72,9 @@ pub struct HarborAdapter {
 
 impl HarborAdapter {
     pub fn new() -> Self {
-        Self { rooms: HashMap::new() }
+        Self {
+            rooms: HashMap::new(),
+        }
     }
 
     /// Add a room to the harbor
@@ -94,8 +101,14 @@ impl HarborAdapter {
 
     /// Get all exits from a room (peer discovery)
     pub fn get_exits(&self, room_name: &str) -> Vec<(&str, &str)> {
-        self.rooms.get(room_name)
-            .map(|r| r.exits.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect())
+        self.rooms
+            .get(room_name)
+            .map(|r| {
+                r.exits
+                    .iter()
+                    .map(|(k, v)| (k.as_str(), v.as_str()))
+                    .collect()
+            })
             .unwrap_or_default()
     }
 
@@ -116,7 +129,9 @@ impl HarborAdapter {
         let mut current_room: Option<String> = None;
         for segment in segments {
             let trimmed = segment.trim();
-            if trimmed.is_empty() { continue; }
+            if trimmed.is_empty() {
+                continue;
+            }
 
             if let Some(gt_pos) = trimmed.find('>') {
                 // This is an exit definition: "dir>room"
@@ -128,7 +143,9 @@ impl HarborAdapter {
                     }
                     let dest_str = dest.to_string();
                     if !adapter.rooms.contains_key(&dest_str) {
-                        adapter.rooms.insert(dest_str.clone(), LocalRoom::new(&dest_str));
+                        adapter
+                            .rooms
+                            .insert(dest_str.clone(), LocalRoom::new(&dest_str));
                     }
                     // After traversing an exit, the destination is now current
                     current_room = Some(dest_str);
@@ -137,7 +154,9 @@ impl HarborAdapter {
                 // This is a room name
                 let room_str = trimmed.to_string();
                 if !adapter.rooms.contains_key(&room_str) {
-                    adapter.rooms.insert(room_str.clone(), LocalRoom::new(&room_str));
+                    adapter
+                        .rooms
+                        .insert(room_str.clone(), LocalRoom::new(&room_str));
                 }
                 current_room = Some(room_str);
             }
@@ -147,7 +166,9 @@ impl HarborAdapter {
 }
 
 impl Default for HarborAdapter {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl HarborLayer for HarborAdapter {
@@ -157,7 +178,9 @@ impl HarborLayer for HarborAdapter {
         let room = self.rooms.get(name)?;
 
         // Return exits as "dir>dest,dir>dest" metadata
-        let exits: Vec<String> = room.exits.iter()
+        let exits: Vec<String> = room
+            .exits
+            .iter()
             .map(|(dir, dest)| format!("{}>{}", dir, dest))
             .collect();
         if exits.is_empty() {
@@ -204,9 +227,16 @@ mod tests {
 
     fn sample_rooms() -> Vec<LocalRoom> {
         vec![
-            LocalRoom::new("harbor").with_description("Arrival point").with_exit("north", "bridge"),
-            LocalRoom::new("bridge").with_description("Command center").with_exit("south", "harbor").with_exit("east", "workshop"),
-            LocalRoom::new("workshop").with_description("Dojo").with_exit("west", "bridge"),
+            LocalRoom::new("harbor")
+                .with_description("Arrival point")
+                .with_exit("north", "bridge"),
+            LocalRoom::new("bridge")
+                .with_description("Command center")
+                .with_exit("south", "harbor")
+                .with_exit("east", "workshop"),
+            LocalRoom::new("workshop")
+                .with_description("Dojo")
+                .with_exit("west", "bridge"),
         ]
     }
 
@@ -243,7 +273,10 @@ mod tests {
         let mut harbor = HarborAdapter::new();
         harbor.add_room(LocalRoom::new("room1"));
         harbor.register_peer(b"room1", b"updated description");
-        assert_eq!(harbor.get_room("room1").unwrap().description, "updated description");
+        assert_eq!(
+            harbor.get_room("room1").unwrap().description,
+            "updated description"
+        );
     }
 
     #[test]
@@ -252,7 +285,10 @@ mod tests {
         harbor.add_rooms(sample_rooms());
         let peers = harbor.list_peers();
         assert_eq!(peers.len(), 3);
-        let names: Vec<String> = peers.iter().map(|p| String::from_utf8(p.clone()).unwrap()).collect();
+        let names: Vec<String> = peers
+            .iter()
+            .map(|p| String::from_utf8(p.clone()).unwrap())
+            .collect();
         assert!(names.contains(&"harbor".to_string()));
         assert!(names.contains(&"bridge".to_string()));
         assert!(names.contains(&"workshop".to_string()));
@@ -269,9 +305,18 @@ mod tests {
         let mut harbor = HarborAdapter::new();
         harbor.add_rooms(sample_rooms());
 
-        assert_eq!(harbor.resolve_path("harbor", "north"), Some("bridge".to_string()));
-        assert_eq!(harbor.resolve_path("bridge", "south"), Some("harbor".to_string()));
-        assert_eq!(harbor.resolve_path("bridge", "east"), Some("workshop".to_string()));
+        assert_eq!(
+            harbor.resolve_path("harbor", "north"),
+            Some("bridge".to_string())
+        );
+        assert_eq!(
+            harbor.resolve_path("bridge", "south"),
+            Some("harbor".to_string())
+        );
+        assert_eq!(
+            harbor.resolve_path("bridge", "east"),
+            Some("workshop".to_string())
+        );
         assert_eq!(harbor.resolve_path("harbor", "south"), None); // no exit
         assert_eq!(harbor.resolve_path("nonexistent", "north"), None); // no room
     }
